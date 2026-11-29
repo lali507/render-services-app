@@ -1,6 +1,9 @@
-// Basic Express server exposing one GET endpoint that lists
+// Express server exposing a GET /services endpoint that lists
 // the services (apps) in your Render account as JSON.
+// The endpoint is protected by APP_ACCESS_KEY (see README).
 // Requires Node 18+ (built-in fetch).
+
+require("dotenv").config(); // load variables from .env when running locally
 
 const crypto = require("crypto");
 const express = require("express");
@@ -30,9 +33,7 @@ async function fetchAllServices() {
 
     if (!res.ok) {
       const body = await res.text();
-      const err = new Error(`Render API error ${res.status}: ${body}`);
-      err.status = res.status;
-      throw err;
+      throw new Error(`Render API error ${res.status}: ${body}`);
     }
 
     const page = await res.json(); // [{ cursor, service: {...} }, ...]
@@ -80,9 +81,26 @@ app.get("/services", requireAccessKey, async (req, res) => {
       })),
     });
   } catch (err) {
+    // Log the details on the server; don't expose Render's raw response to callers.
     console.error(err);
-    res.status(err.status === 401 ? 401 : 502).json({ error: err.message });
+    res.status(502).json({ error: "Failed to fetch services from Render" });
   }
+});
+
+// Short description of the API, so opening the root URL isn't a 404.
+app.get("/", (req, res) => {
+  res.json({
+    name: "render-services-app",
+    endpoints: {
+      "GET /services": "List the services in the Render account (requires access key)",
+    },
+    auth: "Send the access key in the 'x-api-key' header or as '?key=...'",
+  });
+});
+
+// Unknown routes
+app.use((req, res) => {
+  res.status(404).json({ error: "Not found" });
 });
 
 app.listen(PORT, () => {

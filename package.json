@@ -4,12 +4,13 @@
   "description": "Express server that lists the services in your Render account",
   "main": "server.js",
   "scripts": {
-    "start": "node --env-file-if-exists=.env server.js"
+    "start": "node server.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
+    "dotenv": "^16.6.1",
     "express": "^4.21.0"
   }
 }
