@@ -2,11 +2,13 @@
 // the services (apps) in your Render account as JSON.
 // Requires Node 18+ (built-in fetch).
 
+const crypto = require("crypto");
 const express = require("express");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const RENDER_API_KEY = process.env.RENDER_API_KEY;
+const APP_ACCESS_KEY = process.env.APP_ACCESS_KEY;
 const RENDER_API_URL = "https://api.render.com/v1/services";
 
 // Fetch all services, following Render's cursor-based pagination.
@@ -42,7 +44,21 @@ async function fetchAllServices() {
   return services;
 }
 
-app.get("/services", async (req, res) => {
+// Only callers who know APP_ACCESS_KEY may use the API.
+// Send it as the "x-api-key" header, or as "?key=..." in the URL.
+function requireAccessKey(req, res, next) {
+  if (!APP_ACCESS_KEY) {
+    return res.status(500).json({ error: "APP_ACCESS_KEY is not set" });
+  }
+  const given = Buffer.from(String(req.get("x-api-key") ?? req.query.key ?? ""));
+  const expected = Buffer.from(APP_ACCESS_KEY);
+  if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) {
+    return res.status(401).json({ error: "Invalid or missing access key" });
+  }
+  next();
+}
+
+app.get("/services", requireAccessKey, async (req, res) => {
   if (!RENDER_API_KEY) {
     return res.status(500).json({ error: "RENDER_API_KEY is not set" });
   }
