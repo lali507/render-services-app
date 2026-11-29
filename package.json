@@ -1,0 +1,15 @@
+{
+  "name": "render-services-app",
+  "version": "1.0.0",
+  "description": "Express server that lists the services in your Render account",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}
